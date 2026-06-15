@@ -1,0 +1,769 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Axon — Neural Compute at the Edge</title>
+<link href="https://fonts.googleapis.com/css2?family=Sora:wght@300;400;600;700&family=Inter:wght@300;400;500&display=swap" rel="stylesheet">
+<style>
+  *, *::before, *::after { margin: 0; padding: 0; box-sizing: border-box; }
+
+  :root {
+    --bg:        #F0EDE8;
+    --surface:   #FAFAF8;
+    --stone:     #8B8680;
+    --charcoal:  #2A2825;
+    --brass:     #C4A882;
+    --brass-dim: #A8906C;
+    --glass-bg:  rgba(250,250,248,0.55);
+    --glass-border: rgba(196,168,130,0.22);
+    --shadow:    0 24px 64px rgba(42,40,37,0.12);
+  }
+
+  html { scroll-behavior: smooth; }
+
+  body {
+    font-family: 'Inter', sans-serif;
+    background: var(--bg);
+    color: var(--charcoal);
+    overflow-x: hidden;
+  }
+
+  /* ── NAV ── */
+  nav {
+    position: fixed; top: 0; left: 0; right: 0; z-index: 100;
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 1.4rem 5vw;
+    background: rgba(240,237,232,0.72);
+    backdrop-filter: blur(20px);
+    border-bottom: 1px solid var(--glass-border);
+  }
+  .logo {
+    font-family: 'Sora', sans-serif;
+    font-size: 1.3rem; font-weight: 700;
+    letter-spacing: -0.04em; color: var(--charcoal);
+  }
+  .logo span { color: var(--brass); }
+  .nav-links { display: flex; gap: 2.4rem; list-style: none; }
+  .nav-links a {
+    font-size: 0.82rem; font-weight: 500; letter-spacing: 0.06em;
+    text-decoration: none; color: var(--stone);
+    text-transform: uppercase; transition: color 0.2s;
+  }
+  .nav-links a:hover { color: var(--charcoal); }
+  .nav-cta {
+    background: var(--charcoal); color: var(--surface) !important;
+    padding: 0.55rem 1.3rem; border-radius: 2px; color: var(--surface);
+    transition: background 0.2s !important;
+  }
+  .nav-cta:hover { background: var(--brass) !important; color: var(--charcoal) !important; }
+
+  /* ── HERO ── */
+  #hero {
+    min-height: 100vh;
+    display: grid; place-items: center;
+    padding: 8rem 5vw 6rem;
+    position: relative; overflow: hidden;
+  }
+  .hero-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 4rem; align-items: center;
+    max-width: 1200px; width: 100%;
+  }
+  .hero-text { position: relative; z-index: 2; }
+  .eyebrow {
+    display: inline-block;
+    font-size: 0.72rem; font-weight: 500; letter-spacing: 0.12em;
+    text-transform: uppercase; color: var(--brass);
+    border: 1px solid var(--brass); padding: 0.3rem 0.75rem;
+    margin-bottom: 1.8rem; border-radius: 2px;
+  }
+  h1 {
+    font-family: 'Sora', sans-serif;
+    font-size: clamp(2.6rem, 5vw, 4.2rem);
+    font-weight: 700; line-height: 1.06;
+    letter-spacing: -0.04em; color: var(--charcoal);
+    margin-bottom: 1.4rem;
+  }
+  h1 em { font-style: normal; color: var(--brass); }
+  .hero-sub {
+    font-size: 1.05rem; line-height: 1.72;
+    color: var(--stone); max-width: 420px;
+    margin-bottom: 2.4rem; font-weight: 300;
+  }
+  .btn-row { display: flex; gap: 1rem; }
+  .btn-primary {
+    background: var(--charcoal); color: var(--surface);
+    padding: 0.85rem 2rem; font-size: 0.88rem; font-weight: 500;
+    border: none; cursor: pointer; border-radius: 2px;
+    font-family: 'Inter', sans-serif; letter-spacing: 0.03em;
+    transition: background 0.25s, transform 0.2s;
+  }
+  .btn-primary:hover { background: var(--brass); color: var(--charcoal); transform: translateY(-2px); }
+  .btn-ghost {
+    background: transparent; color: var(--charcoal);
+    padding: 0.85rem 2rem; font-size: 0.88rem; font-weight: 500;
+    border: 1px solid var(--stone); cursor: pointer; border-radius: 2px;
+    font-family: 'Inter', sans-serif; letter-spacing: 0.03em;
+    transition: border-color 0.25s, color 0.25s, transform 0.2s;
+  }
+  .btn-ghost:hover { border-color: var(--charcoal); transform: translateY(-2px); }
+
+  /* ── 3D SPHERE CANVAS ── */
+  .sphere-wrap {
+    position: relative; display: flex;
+    align-items: center; justify-content: center;
+    height: 480px;
+  }
+  #sphere-canvas {
+    width: 420px; height: 420px;
+    border-radius: 50%;
+    position: relative; z-index: 2;
+  }
+  .sphere-glow {
+    position: absolute; width: 320px; height: 320px;
+    border-radius: 50%;
+    background: radial-gradient(circle, rgba(196,168,130,0.22) 0%, transparent 70%);
+    filter: blur(40px);
+    animation: pulse 4s ease-in-out infinite;
+  }
+  @keyframes pulse {
+    0%, 100% { transform: scale(1); opacity: 0.7; }
+    50% { transform: scale(1.15); opacity: 1; }
+  }
+
+  /* ── BG GRID ── */
+  #hero::before {
+    content: '';
+    position: absolute; inset: 0;
+    background-image:
+      linear-gradient(rgba(139,134,128,0.08) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(139,134,128,0.08) 1px, transparent 1px);
+    background-size: 60px 60px;
+    transform: perspective(800px) rotateX(25deg) translateY(-10%);
+    transform-origin: top center;
+    mask-image: linear-gradient(to bottom, transparent 0%, black 30%, black 70%, transparent 100%);
+  }
+
+  /* ── STATS BAR ── */
+  .stats-bar {
+    background: var(--charcoal);
+    padding: 2.5rem 5vw;
+    display: flex; justify-content: center; gap: 6vw;
+  }
+  .stat { text-align: center; }
+  .stat-num {
+    font-family: 'Sora', sans-serif;
+    font-size: clamp(1.8rem, 3vw, 2.6rem);
+    font-weight: 700; color: var(--brass);
+    letter-spacing: -0.04em; display: block;
+  }
+  .stat-label {
+    font-size: 0.75rem; letter-spacing: 0.1em;
+    text-transform: uppercase; color: var(--stone);
+    display: block; margin-top: 0.3rem;
+  }
+
+  /* ── SECTION BASE ── */
+  section { padding: 7rem 5vw; }
+  .section-tag {
+    font-size: 0.72rem; font-weight: 500; letter-spacing: 0.12em;
+    text-transform: uppercase; color: var(--brass);
+    margin-bottom: 1rem; display: block;
+  }
+  h2 {
+    font-family: 'Sora', sans-serif;
+    font-size: clamp(1.9rem, 3.5vw, 3rem);
+    font-weight: 700; letter-spacing: -0.04em;
+    line-height: 1.1; color: var(--charcoal);
+    margin-bottom: 1.2rem;
+  }
+  .section-intro {
+    font-size: 1rem; line-height: 1.75; color: var(--stone);
+    max-width: 560px; font-weight: 300;
+  }
+
+  /* ── FEATURES 3D CARDS ── */
+  #features { background: var(--surface); }
+  .features-head { margin-bottom: 4rem; }
+  .cards-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+    gap: 1.5rem;
+    perspective: 1200px;
+  }
+  .card {
+    background: var(--glass-bg);
+    border: 1px solid var(--glass-border);
+    border-radius: 4px;
+    padding: 2.2rem;
+    backdrop-filter: blur(12px);
+    box-shadow: var(--shadow);
+    transition: transform 0.45s cubic-bezier(.22,.68,0,1.2), box-shadow 0.35s;
+    transform-style: preserve-3d;
+    cursor: default;
+  }
+  .card:hover {
+    transform: translateY(-10px) rotateX(4deg) rotateY(-3deg);
+    box-shadow: 0 40px 80px rgba(42,40,37,0.18);
+  }
+  .card-icon {
+    width: 44px; height: 44px; margin-bottom: 1.5rem;
+    background: var(--charcoal); border-radius: 3px;
+    display: flex; align-items: center; justify-content: center;
+  }
+  .card-icon svg { width: 22px; height: 22px; stroke: var(--brass); fill: none; stroke-width: 1.6; }
+  .card h3 {
+    font-family: 'Sora', sans-serif;
+    font-size: 1.05rem; font-weight: 600;
+    letter-spacing: -0.02em; margin-bottom: 0.75rem;
+  }
+  .card p { font-size: 0.9rem; line-height: 1.7; color: var(--stone); }
+  .card-num {
+    display: block; margin-top: 1.8rem;
+    font-family: 'Sora', sans-serif;
+    font-size: 2rem; font-weight: 700;
+    color: var(--brass); letter-spacing: -0.05em;
+  }
+  .card-num small { font-size: 0.75rem; color: var(--stone); font-family: 'Inter'; letter-spacing: 0.04em; font-weight: 400; }
+
+  /* ── ARCHITECTURE SECTION ── */
+  #architecture { background: var(--bg); }
+  .arch-inner {
+    max-width: 1200px; margin: 0 auto;
+    display: grid; grid-template-columns: 1fr 1fr; gap: 6rem; align-items: center;
+  }
+  .arch-visual {
+    position: relative; height: 420px;
+    perspective: 1000px;
+  }
+  .arch-layer {
+    position: absolute; left: 50%; transform: translateX(-50%);
+    border-radius: 4px; display: flex; align-items: center;
+    padding: 0 2rem; font-size: 0.78rem; font-weight: 500;
+    letter-spacing: 0.06em; text-transform: uppercase;
+    transition: transform 0.5s ease, box-shadow 0.5s ease;
+  }
+  .arch-layer:hover { transform: translateX(-50%) translateZ(30px) scale(1.03); }
+  .al1 { width: 85%; height: 56px; top: 20px; background: var(--charcoal); color: var(--brass); box-shadow: 0 8px 32px rgba(42,40,37,0.25); }
+  .al2 { width: 72%; height: 52px; top: 100px; background: #3D3B38; color: var(--stone); box-shadow: 0 8px 24px rgba(42,40,37,0.2); }
+  .al3 { width: 60%; height: 52px; top: 175px; background: #524F4B; color: #BDB8B2; box-shadow: 0 8px 24px rgba(42,40,37,0.18); }
+  .al4 { width: 48%; height: 52px; top: 250px; background: var(--bg); color: var(--stone); border: 1px solid var(--glass-border); box-shadow: 0 8px 20px rgba(42,40,37,0.1); }
+  .al5 { width: 36%; height: 52px; top: 325px; background: var(--surface); color: var(--brass); border: 1px solid var(--brass); box-shadow: 0 8px 20px rgba(196,168,130,0.15); }
+  .connector {
+    position: absolute; left: 50%; top: 76px; bottom: 88px;
+    width: 1px; background: linear-gradient(to bottom, var(--brass), transparent);
+    transform: translateX(-50%); opacity: 0.4;
+  }
+  .arch-content .section-intro { max-width: 100%; }
+  .arch-list { list-style: none; margin-top: 2rem; display: flex; flex-direction: column; gap: 1rem; }
+  .arch-list li {
+    display: flex; align-items: flex-start; gap: 0.9rem;
+    font-size: 0.9rem; line-height: 1.6; color: var(--stone);
+  }
+  .arch-list li::before {
+    content: ''; flex-shrink: 0;
+    width: 6px; height: 6px; margin-top: 0.5rem;
+    border-radius: 50%; background: var(--brass);
+  }
+
+  /* ── PROCESS ── */
+  #process { background: var(--charcoal); }
+  #process h2 { color: var(--surface); }
+  #process .section-intro { color: #8B8680; }
+  .process-steps {
+    display: grid; grid-template-columns: repeat(4, 1fr);
+    gap: 2px; margin-top: 4rem;
+  }
+  .step {
+    background: #332F2C; padding: 2.5rem 1.8rem;
+    transition: background 0.3s;
+    position: relative; overflow: hidden;
+  }
+  .step::before {
+    content: ''; position: absolute; top: 0; left: 0; right: 0;
+    height: 2px; background: linear-gradient(90deg, var(--brass), transparent);
+    transform: scaleX(0); transform-origin: left;
+    transition: transform 0.4s ease;
+  }
+  .step:hover { background: #3D3A37; }
+  .step:hover::before { transform: scaleX(1); }
+  .step-idx {
+    font-family: 'Sora', sans-serif;
+    font-size: 2.8rem; font-weight: 700;
+    color: rgba(196,168,130,0.18); letter-spacing: -0.06em;
+    line-height: 1; margin-bottom: 1.5rem;
+  }
+  .step h4 {
+    font-family: 'Sora', sans-serif;
+    font-size: 0.95rem; font-weight: 600;
+    color: var(--surface); margin-bottom: 0.6rem; letter-spacing: -0.01em;
+  }
+  .step p { font-size: 0.83rem; line-height: 1.65; color: var(--stone); }
+
+  /* ── TESTIMONIAL ── */
+  #testimonial { background: var(--bg); text-align: center; padding: 7rem 5vw; }
+  blockquote {
+    max-width: 720px; margin: 0 auto;
+    font-family: 'Sora', sans-serif;
+    font-size: clamp(1.3rem, 2.5vw, 1.9rem);
+    font-weight: 300; line-height: 1.5;
+    letter-spacing: -0.025em; color: var(--charcoal);
+    position: relative;
+  }
+  blockquote::before {
+    content: '"';
+    font-size: 6rem; line-height: 0; vertical-align: -2.5rem;
+    color: var(--brass); opacity: 0.4;
+    font-family: 'Sora', sans-serif; margin-right: 0.2rem;
+  }
+  .quote-attr {
+    margin-top: 2rem; font-size: 0.82rem;
+    letter-spacing: 0.08em; text-transform: uppercase; color: var(--stone);
+  }
+
+  /* ── CTA ── */
+  #cta {
+    background: var(--surface);
+    padding: 7rem 5vw;
+    text-align: center;
+    border-top: 1px solid var(--glass-border);
+  }
+  .cta-box {
+    max-width: 640px; margin: 0 auto;
+  }
+  #cta h2 { margin-bottom: 1.2rem; }
+  #cta .section-intro { margin: 0 auto 2.5rem; }
+  .cta-input-row {
+    display: flex; gap: 0.6rem; max-width: 440px; margin: 0 auto;
+  }
+  .cta-input {
+    flex: 1; padding: 0.85rem 1.2rem;
+    border: 1px solid var(--glass-border); border-radius: 2px;
+    background: var(--bg); color: var(--charcoal);
+    font-family: 'Inter'; font-size: 0.9rem; outline: none;
+    transition: border-color 0.2s;
+  }
+  .cta-input:focus { border-color: var(--brass); }
+  .cta-input::placeholder { color: var(--stone); }
+
+  /* ── FOOTER ── */
+  footer {
+    background: var(--charcoal); padding: 3rem 5vw;
+    display: flex; align-items: center; justify-content: space-between;
+    flex-wrap: wrap; gap: 1rem;
+  }
+  footer .logo { color: var(--surface); }
+  .footer-links { display: flex; gap: 2rem; list-style: none; }
+  .footer-links a { font-size: 0.78rem; color: var(--stone); text-decoration: none; transition: color 0.2s; }
+  .footer-links a:hover { color: var(--brass); }
+  .footer-copy { font-size: 0.75rem; color: var(--stone); }
+
+  /* ── SCROLL REVEAL ── */
+  .reveal { opacity: 0; transform: translateY(32px); transition: opacity 0.7s ease, transform 0.7s ease; }
+  .reveal.visible { opacity: 1; transform: translateY(0); }
+  .reveal-delay-1 { transition-delay: 0.1s; }
+  .reveal-delay-2 { transition-delay: 0.2s; }
+  .reveal-delay-3 { transition-delay: 0.3s; }
+  .reveal-delay-4 { transition-delay: 0.4s; }
+
+  @media (max-width: 768px) {
+    .hero-grid, .arch-inner { grid-template-columns: 1fr; }
+    .sphere-wrap { height: 320px; }
+    #sphere-canvas { width: 280px; height: 280px; }
+    .process-steps { grid-template-columns: 1fr 1fr; }
+    .nav-links { display: none; }
+    .cards-grid { grid-template-columns: 1fr; }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after { transition: none !important; animation: none !important; }
+  }
+</style>
+</head>
+<body>
+
+<!-- NAV -->
+<nav>
+  <div class="logo">AX<span>·</span>ON</div>
+  <ul class="nav-links">
+    <li><a href="#features">Platform</a></li>
+    <li><a href="#architecture">Architecture</a></li>
+    <li><a href="#process">Process</a></li>
+    <li><a href="#cta" class="nav-cta">Request Access</a></li>
+  </ul>
+</nav>
+
+<!-- HERO -->
+<section id="hero">
+  <div class="hero-grid">
+    <div class="hero-text">
+      <span class="eyebrow">Neural Compute Infrastructure</span>
+      <h1>Intelligence<br>runs at the <em>edge.</em></h1>
+      <p class="hero-sub">Axon distributes AI inference across a mesh of sub-10ms compute nodes — closer to your users, your sensors, and your decisions than any cloud can reach.</p>
+      <div class="btn-row">
+        <button class="btn-primary">Start Building</button>
+        <button class="btn-ghost">Read the Docs</button>
+      </div>
+    </div>
+    <div class="sphere-wrap">
+      <div class="sphere-glow"></div>
+      <canvas id="sphere-canvas" width="420" height="420"></canvas>
+    </div>
+  </div>
+</section>
+
+<!-- STATS -->
+<div class="stats-bar">
+  <div class="stat">
+    <span class="stat-num">4.2ms</span>
+    <span class="stat-label">Median latency</span>
+  </div>
+  <div class="stat">
+    <span class="stat-num">99.97%</span>
+    <span class="stat-label">Uptime SLA</span>
+  </div>
+  <div class="stat">
+    <span class="stat-num">180+</span>
+    <span class="stat-label">Edge nodes</span>
+  </div>
+  <div class="stat">
+    <span class="stat-num">12B+</span>
+    <span class="stat-label">Inferences / day</span>
+  </div>
+</div>
+
+<!-- FEATURES -->
+<section id="features">
+  <div class="features-head">
+    <span class="section-tag">Platform capabilities</span>
+    <h2>Built for inference<br>at any scale.</h2>
+    <p class="section-intro">Every layer of the stack is purpose-built — from silicon-level model optimization to the global routing layer that decides where each request runs.</p>
+  </div>
+
+  <div class="cards-grid">
+    <div class="card reveal">
+      <div class="card-icon">
+        <svg viewBox="0 0 24 24"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/></svg>
+      </div>
+      <h3>Adaptive Routing</h3>
+      <p>Traffic is shaped in real-time across the node mesh. Latency, load, and model version are all factors — no configuration needed.</p>
+      <span class="card-num">4.2<small>ms p50</small></span>
+    </div>
+    <div class="card reveal reveal-delay-1">
+      <div class="card-icon">
+        <svg viewBox="0 0 24 24"><rect x="2" y="3" width="20" height="14" rx="2"/><path d="M8 21h8M12 17v4"/></svg>
+      </div>
+      <h3>Model Compilation</h3>
+      <p>Submit any ONNX or PyTorch model. Axon compiles, quantizes, and deploys across your designated node clusters within minutes.</p>
+      <span class="card-num">8×<small>faster cold start</small></span>
+    </div>
+    <div class="card reveal reveal-delay-2">
+      <div class="card-icon">
+        <svg viewBox="0 0 24 24"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
+      </div>
+      <h3>Zero-Trust Security</h3>
+      <p>Every request is authenticated at the node level. Data never leaves your designated region without explicit policy approval.</p>
+      <span class="card-num">SOC 2<small>Type II</small></span>
+    </div>
+    <div class="card reveal reveal-delay-3">
+      <div class="card-icon">
+        <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.07 4.93a10 10 0 0 1 0 14.14M4.93 4.93a10 10 0 0 0 0 14.14"/></svg>
+      </div>
+      <h3>Live Observability</h3>
+      <p>Per-request traces, model drift alerts, and throughput heatmaps — all in a single unified dashboard or via OpenTelemetry export.</p>
+      <span class="card-num">1ms<small>trace resolution</small></span>
+    </div>
+    <div class="card reveal reveal-delay-1">
+      <div class="card-icon">
+        <svg viewBox="0 0 24 24"><ellipse cx="12" cy="5" rx="9" ry="3"/><path d="M3 5v14c0 1.66 4 3 9 3s9-1.34 9-3V5"/><path d="M3 12c0 1.66 4 3 9 3s9-1.34 9-3"/></svg>
+      </div>
+      <h3>Persistent Memory</h3>
+      <p>Stateful inference sessions with distributed context storage — run long-horizon tasks without rebuilding state on every call.</p>
+      <span class="card-num">∞<small>context length</small></span>
+    </div>
+    <div class="card reveal reveal-delay-2">
+      <div class="card-icon">
+        <svg viewBox="0 0 24 24"><path d="M16 18 22 12 16 6"/><path d="M8 6 2 12 8 18"/></svg>
+      </div>
+      <h3>Open APIs</h3>
+      <p>REST, gRPC, and WebSocket endpoints. Compatible with LangChain, Vercel AI SDK, and any OpenAI-shaped client out of the box.</p>
+      <span class="card-num">3<small>protocol options</small></span>
+    </div>
+  </div>
+</section>
+
+<!-- ARCHITECTURE -->
+<section id="architecture">
+  <div class="arch-inner">
+    <div class="arch-visual">
+      <div class="connector"></div>
+      <div class="arch-layer al1">Application Layer</div>
+      <div class="arch-layer al2">Axon Routing Fabric</div>
+      <div class="arch-layer al3">Model Runtime</div>
+      <div class="arch-layer al4">Quantized Kernel</div>
+      <div class="arch-layer al5">Silicon</div>
+    </div>
+    <div class="arch-content reveal">
+      <span class="section-tag">Under the hood</span>
+      <h2>Five layers.<br>One coherent stack.</h2>
+      <p class="section-intro">Axon owns the full vertical from compiled model artifacts down to hardware-specific optimizations. That ownership is what makes 4ms possible.</p>
+      <ul class="arch-list">
+        <li>Custom CUDA and Metal kernels for each hardware generation — no generic runtimes</li>
+        <li>INT4 and FP8 quantization with automatic accuracy recovery via our calibration pipeline</li>
+        <li>Routing decisions made at the fabric layer, not the application layer — latency stays flat as you scale</li>
+        <li>Hot-swap model updates with zero dropped requests via blue-green node promotion</li>
+      </ul>
+    </div>
+  </div>
+</section>
+
+<!-- PROCESS -->
+<section id="process">
+  <span class="section-tag" style="color:var(--brass)">How it works</span>
+  <h2>From model to<br>production in four steps.</h2>
+  <p class="section-intro">No DevOps dissertation required. The average team ships their first edge deployment in under a day.</p>
+
+  <div class="process-steps">
+    <div class="step reveal">
+      <div class="step-idx">01</div>
+      <h4>Export your model</h4>
+      <p>Push a PyTorch, ONNX, or Hugging Face checkpoint to Axon via CLI or API. We accept any format.</p>
+    </div>
+    <div class="step reveal reveal-delay-1">
+      <div class="step-idx">02</div>
+      <h4>Auto-compile</h4>
+      <p>Axon profiles, quantizes, and builds hardware-specific kernels. Ready in 3–8 minutes depending on model size.</p>
+    </div>
+    <div class="step reveal reveal-delay-2">
+      <div class="step-idx">03</div>
+      <h4>Select your nodes</h4>
+      <p>Choose regions, latency targets, and redundancy tier. Axon distributes the compiled artifact automatically.</p>
+    </div>
+    <div class="step reveal reveal-delay-3">
+      <div class="step-idx">04</div>
+      <h4>Call the endpoint</h4>
+      <p>A single URL. Standard REST or gRPC. No infrastructure to manage — just your model at global scale.</p>
+    </div>
+  </div>
+</section>
+
+<!-- TESTIMONIAL -->
+<section id="testimonial">
+  <blockquote class="reveal">
+    Axon cut our inference latency by 78% while reducing our infrastructure bill in half. It's the only time we've made a platform switch and had nothing to regret.
+  </blockquote>
+  <p class="quote-attr reveal">— Priya Mehta, CTO at Helios Systems</p>
+</section>
+
+<!-- CTA -->
+<section id="cta">
+  <div class="cta-box">
+    <span class="section-tag">Early access</span>
+    <h2>Ready to run at the edge?</h2>
+    <p class="section-intro">Join 400+ teams already deploying with Axon. Access to the beta closes at 500 organizations.</p>
+    <div class="cta-input-row">
+      <input class="cta-input" type="email" placeholder="you@company.com">
+      <button class="btn-primary">Request Access</button>
+    </div>
+  </div>
+</section>
+
+<!-- FOOTER -->
+<footer>
+  <div class="logo">AX<span>·</span>ON</div>
+  <ul class="footer-links">
+    <li><a href="#">Docs</a></li>
+    <li><a href="#">Pricing</a></li>
+    <li><a href="#">Blog</a></li>
+    <li><a href="#">Status</a></li>
+    <li><a href="#">Privacy</a></li>
+  </ul>
+  <span class="footer-copy">© 2026 Axon Technologies Inc.</span>
+</footer>
+
+<script>
+// ── 3D MESH SPHERE ──
+(function() {
+  const canvas = document.getElementById('sphere-canvas');
+  const ctx = canvas.getContext('2d');
+  const W = canvas.width, H = canvas.height;
+  const CX = W / 2, CY = H / 2, R = 170;
+
+  let rotX = 0.28, rotY = 0;
+  let targetX = 0.28, targetY = 0;
+  let mouseX = 0, mouseY = 0;
+  let animating = true;
+
+  // Generate sphere points
+  const latLines = 14, lngLines = 22;
+  const points = [];
+  for (let i = 0; i <= latLines; i++) {
+    for (let j = 0; j <= lngLines; j++) {
+      const phi = (Math.PI * i) / latLines;
+      const theta = (2 * Math.PI * j) / lngLines;
+      points.push({
+        x: Math.sin(phi) * Math.cos(theta),
+        y: Math.cos(phi),
+        z: Math.sin(phi) * Math.sin(theta),
+        lat: i, lng: j
+      });
+    }
+  }
+
+  function rotate(p, rx, ry) {
+    // Rotate around Y
+    let x1 = p.x * Math.cos(ry) - p.z * Math.sin(ry);
+    let z1 = p.x * Math.sin(ry) + p.z * Math.cos(ry);
+    // Rotate around X
+    let y2 = p.y * Math.cos(rx) - z1 * Math.sin(rx);
+    let z2 = p.y * Math.sin(rx) + z1 * Math.cos(rx);
+    return { x: x1, y: y2, z: z2 };
+  }
+
+  function project(p) {
+    const fov = 3.2;
+    const scale = (fov / (fov + p.z)) * R;
+    return { sx: CX + p.x * scale, sy: CY - p.y * scale, scale, z: p.z };
+  }
+
+  document.addEventListener('mousemove', (e) => {
+    const rect = canvas.getBoundingClientRect();
+    mouseX = (e.clientX - rect.left - CX) / CX;
+    mouseY = (e.clientY - rect.top  - CY) / CY;
+    targetX = 0.28 + mouseY * 0.6;
+    targetY = mouseX * 0.9;
+  });
+
+  function draw() {
+    if (!animating) return;
+
+    // Ease rotation
+    rotX += (targetX - rotX) * 0.04;
+    rotY += (targetY - rotY) * 0.04;
+    rotY += 0.003; // slow auto-spin
+
+    ctx.clearRect(0, 0, W, H);
+
+    // Draw lat/lng grid lines
+    const colors = {
+      front: 'rgba(196,168,130,',
+      back:  'rgba(139,134,128,'
+    };
+
+    // Lat circles
+    for (let i = 0; i <= latLines; i++) {
+      const segs = [];
+      for (let j = 0; j <= lngLines; j++) {
+        const p = points[i * (lngLines + 1) + j];
+        const r = rotate(p, rotX, rotY);
+        const proj = project(r);
+        segs.push({ ...proj, rz: r.z });
+      }
+      for (let j = 0; j < lngLines; j++) {
+        const a = segs[j], b = segs[j + 1];
+        const avgZ = (a.rz + b.rz) / 2;
+        const alpha = avgZ > 0 ? 0.55 : 0.1;
+        ctx.beginPath();
+        ctx.moveTo(a.sx, a.sy);
+        ctx.lineTo(b.sx, b.sy);
+        ctx.strokeStyle = `rgba(196,168,130,${alpha})`;
+        ctx.lineWidth = avgZ > 0 ? 0.8 : 0.4;
+        ctx.stroke();
+      }
+    }
+
+    // Lng lines
+    for (let j = 0; j <= lngLines; j++) {
+      for (let i = 0; i < latLines; i++) {
+        const pa = points[i * (lngLines + 1) + j];
+        const pb = points[(i + 1) * (lngLines + 1) + j];
+        const ra = rotate(pa, rotX, rotY);
+        const rb = rotate(pb, rotX, rotY);
+        const pa2 = project(ra);
+        const pb2 = project(rb);
+        const avgZ = (ra.z + rb.z) / 2;
+        const alpha = avgZ > 0 ? 0.55 : 0.1;
+        ctx.beginPath();
+        ctx.moveTo(pa2.sx, pa2.sy);
+        ctx.lineTo(pb2.sx, pb2.sy);
+        ctx.strokeStyle = `rgba(196,168,130,${alpha})`;
+        ctx.lineWidth = avgZ > 0 ? 0.8 : 0.4;
+        ctx.stroke();
+      }
+    }
+
+    // Bright nodes at intersections
+    for (let i = 0; i <= latLines; i++) {
+      for (let j = 0; j <= lngLines; j++) {
+        const p = points[i * (lngLines + 1) + j];
+        const r = rotate(p, rotX, rotY);
+        const proj = project(r);
+        if (r.z > 0.2) {
+          ctx.beginPath();
+          ctx.arc(proj.sx, proj.sy, r.z * 2.2, 0, Math.PI * 2);
+          ctx.fillStyle = `rgba(196,168,130,${r.z * 0.9})`;
+          ctx.fill();
+        }
+      }
+    }
+
+    // Central glow ring
+    const grd = ctx.createRadialGradient(CX, CY, R * 0.3, CX, CY, R * 1.05);
+    grd.addColorStop(0, 'rgba(196,168,130,0.04)');
+    grd.addColorStop(0.7, 'rgba(196,168,130,0.03)');
+    grd.addColorStop(1, 'rgba(196,168,130,0)');
+    ctx.beginPath();
+    ctx.arc(CX, CY, R * 1.05, 0, Math.PI * 2);
+    ctx.fillStyle = grd;
+    ctx.fill();
+
+    requestAnimationFrame(draw);
+  }
+
+  draw();
+
+  // Pause when off-screen
+  const obs = new IntersectionObserver(entries => {
+    animating = entries[0].isIntersecting;
+    if (animating) draw();
+  });
+  obs.observe(canvas);
+})();
+
+// ── SCROLL REVEAL ──
+const revealEls = document.querySelectorAll('.reveal');
+const io = new IntersectionObserver((entries) => {
+  entries.forEach(e => { if (e.isIntersecting) { e.target.classList.add('visible'); } });
+}, { threshold: 0.15 });
+revealEls.forEach(el => io.observe(el));
+
+// ── COUNTER ANIMATION ──
+function animateValue(el, start, end, suffix, duration) {
+  let startTime = null;
+  function step(timestamp) {
+    if (!startTime) startTime = timestamp;
+    const progress = Math.min((timestamp - startTime) / duration, 1);
+    const val = start + (end - start) * progress;
+    el.textContent = (Number.isInteger(end) ? Math.round(val) : val.toFixed(2)) + suffix;
+    if (progress < 1) requestAnimationFrame(step);
+  }
+  requestAnimationFrame(step);
+}
+
+const statsObs = new IntersectionObserver((entries) => {
+  if (entries[0].isIntersecting) {
+    const nums = document.querySelectorAll('.stat-num');
+    nums[0].dataset.raw = '4.2';
+    animateValue(nums[0], 8, 4.2, 'ms', 1200);
+    animateValue(nums[1], 98, 99.97, '%', 1400);
+    animateValue(nums[2], 80, 180, '+', 1000);
+    animateValue(nums[3], 1, 12, 'B+', 1300);
+    statsObs.disconnect();
+  }
+}, { threshold: 0.5 });
+statsObs.observe(document.querySelector('.stats-bar'));
+</script>
+</body>
+</html>
